@@ -1,0 +1,14 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<mask id="mask0_62_3" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="23" y="89" width="465" height="333">
+<path fill-rule="evenodd" clip-rule="evenodd" d="M34 414L131 97H477L466 133H396L310 414H240L326 133H190L165 215H235L224 251H154L115 378H235L224 414H34Z" stroke="black" stroke-width="16"/>
+</mask>
+<g mask="url(#mask0_62_3)">
+<rect width="512" height="512" fill="url(#paint0_linear_62_3)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_62_3" x1="-56.7018" y1="563.901" x2="510.859" y2="182.945" gradientUnits="userSpaceOnUse">
+<stop stop-color="#9BBF21"/>
+<stop offset="1" stop-color="#BDDAC7"/>
+</linearGradient>
+</defs>
+</svg>

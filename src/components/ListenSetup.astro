@@ -1,0 +1,67 @@
+---
+export interface Props {
+  src: string;
+}
+const { src } = Astro.props;
+---
+<div class="audio-bar">
+  <audio id="audioEl" preload="metadata">
+    <source src={src} />
+  </audio>
+
+  <div class="controls">
+    <button id="playBtn" class="ctrl" aria-label="Play/Pause">▶</button>
+    <input  id="seekBar" class="seek" type="range" min="0" max="100" value="0" aria-label="Seek">
+    <span id="time" class="time">0:00 / 0:00</span>
+  </div>
+</div>
+
+<style>
+  .audio-bar{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:#fff;
+    border-bottom:1px solid #e5e7eb;
+    padding:.75rem 1rem;
+    display:flex;
+    align-items:center;
+    gap:.75rem;
+  }
+  .controls{display:flex;align-items:center;gap:.5rem;width:100%}
+  .ctrl{
+    width:2.25rem;height:2.25rem;border-radius:50%;border:none;background:#2563eb;color:#fff;font-size:1rem;cursor:pointer;display:grid;place-items:center}
+  .seek{flex:1;height:4px;background:#e5e7eb;border-radius:2px;outline:none;-webkit-appearance:none}
+  .seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:#2563eb;border-radius:50%;cursor:pointer}
+  .seek::-moz-range-thumb{width:14px;height:14px;background:#2563eb;border-radius:50%;cursor:pointer;border:none}
+  .time{font-size:.875rem;color:#6b7280;white-space:nowrap}
+</style>
+
+<script define:vars={{ src }}>
+const audio = document.getElementById('audioEl');
+const play  = document.getElementById('playBtn');
+const bar   = document.getElementById('seekBar');
+const time  = document.getElementById('time');
+
+function fmt(t){
+  const m = Math.floor(t / 60).toString();
+  const s = Math.floor(t % 60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+
+function update(){
+  bar.value = String(audio.currentTime / audio.duration * 100 || 0);
+  time.textContent = `${fmt(audio.currentTime)} / ${fmt(audio.duration)}`;
+}
+
+play.addEventListener('click',()=>{
+  if(audio.paused){ audio.play(); play.textContent='❚❚'; }
+  else{ audio.pause(); play.textContent='▶'; }
+});
+bar.addEventListener('input',()=>{
+  audio.currentTime = (Number(bar.value) / 100) * audio.duration;
+});
+audio.addEventListener('timeupdate',update);
+audio.addEventListener('loadedmetadata',update);
+audio.addEventListener('ended',()=>{ play.textContent='▶'; });
+</script>

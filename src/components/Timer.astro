@@ -1,0 +1,63 @@
+---
+export interface Props {
+  durationMins: number;
+  testId: string;
+}
+const { durationMins, testId } = Astro.props;
+---
+
+<div id="timerWrap" hidden>
+  <span id="timerDisplay">--:--</span>
+</div>
+
+<script define:vars={{ durationMins, testId }}>
+  const doneKey = `test-done-${testId}`;
+  const startKey = `test-start-${testId}`;
+  const startTimeKey = `test-startTime-${testId}`;
+  const wrap = document.getElementById("timerWrap");
+  const display = document.getElementById("timerDisplay");
+
+  if (localStorage.getItem(doneKey) === "true") return;
+
+  /* слухаємо старт тесту */
+  window.addEventListener("start-test", () => {
+    wrap.hidden = false;
+
+    const start = Number(localStorage.getItem(startTimeKey));
+    const end = start + durationMins * 60_000;
+    let leftSec = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+
+    function onTimeUp() {
+      window.dispatchEvent(new CustomEvent("time-up"));
+      wrap.remove();
+    }
+    function tick() {
+      leftSec = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+      const m = String(Math.floor(leftSec / 60)).padStart(2, "0");
+      const s = String(leftSec % 60).padStart(2, "0");
+      display.textContent = `${m}:${s}`;
+      if (leftSec === 0) {
+        clearInterval(iv);
+        onTimeUp();
+      }
+    }
+    const iv = setInterval(tick, 1000);
+    tick();
+  });
+</script>
+
+<style>
+  #timerWrap {
+    position: fixed;
+    top: 50%;
+    left: clamp(1rem, 4vw, 6rem);
+    transform: translateY(-50%);
+
+    margin-bottom: 1rem;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #111;
+    
+    z-index: 100;
+  }
+</style>

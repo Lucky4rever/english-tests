@@ -1,0 +1,62 @@
+---
+export const prerender = true;
+
+import { type CollectionEntry, getCollection, render } from 'astro:content';
+import BlogPost from '../../layouts/BlogPost.astro';
+import Questions from '../../components/Questions.astro';
+import ToastQuery from '../../components/ToastQuery.astro';
+import Results from '../../components/Results.astro';
+import Timer from '../../components/Timer.astro';
+import StartTest from '../../components/StartTest.astro';
+import ListenSetup from '../../components/ListenSetup.astro';
+
+export async function getStaticPaths() {
+	const posts = await getCollection('tests');
+	return posts.map((post) => ({
+		params: { slug: post.id },
+		props: post,
+	}));
+}
+type Props = CollectionEntry<'tests'>;
+
+const post = Astro.props;
+
+const { slug: testId } = Astro.params;
+const { Content } = await render(post as any);
+
+const audioMap = import.meta.glob('/src/content/tests/**/*.mp3', { as: 'url', eager: true });
+
+let listeningFile = null;
+
+if (post.data.type === 'reading' && (!post.body || post.body.length === 0)) {
+	throw new Error("Reading asignment must have raw text");
+}
+
+if (post.data.type === 'listening') {
+	const absKey = `/src/content/tests/${post.data.listeningFile.replace('./','')}`;
+
+	listeningFile = audioMap[absKey];
+
+	if (!post.data.listeningFile || !listeningFile) {
+		throw new Error("Listening asignment must have listeningFile field");
+	}
+}
+---
+
+<BlogPost {...post.data}>
+	{post.data.type === 'listening' && listeningFile && (<ListenSetup src={listeningFile} />)}
+	<Content /> 
+	
+	<Questions {...post.data.questions} />
+	<Results testId={testId} />
+	<Timer durationMins={post.data.durationMins ?? 20} testId={testId} />
+	<ToastQuery />
+	
+	<StartTest
+		testId={testId}
+		title={post.data.title}
+		description={post.data.description}
+		pubDate={post.data.pubDate}
+		questionsAmount={post.data.questions.length}
+	/>
+</BlogPost>

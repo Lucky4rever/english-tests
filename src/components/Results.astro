@@ -1,0 +1,53 @@
+---
+export interface Props {
+  testId: string;
+}
+const { testId } = Astro.props;
+---
+
+<div id="resultsWrap"></div>
+
+<script define:vars={{ testId }}>
+  const resultsStorageKey = `test-results-${testId}`;
+
+  const raw = localStorage.getItem(resultsStorageKey);
+
+  const wrap = document.getElementById("resultsWrap");
+
+  if (raw === null) {
+    wrap.style.display = 'none';
+  }
+
+  if (!raw) {
+    wrap.innerHTML = `<p style="color:#6b7280">No results yet.</p>`;
+  } else {
+    const data = JSON.parse(raw);
+    const percent = Math.round((data.score / data.total) * 100);
+    wrap.innerHTML = `
+    <h3>Your result</h3>
+    <p><strong>Score:</strong> ${data.score}</p>
+    <p><strong>Total:</strong> ${data.correct.toFixed(2)} / ${data.total} (${percent}%)</p>
+    <p><strong>Date:</strong> ${new Date(data.date).toLocaleString()}</p>
+  `;
+  }
+</script>
+
+<style>
+  #resultsWrap {
+    position: fixed;
+    top: 50%;
+    right: clamp(1rem, 4vw, 6rem);
+    transform: translateY(-50%);
+
+    background: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-top: 1rem;
+    
+    z-index: 100;
+  }
+  #resultsWrap h3 {
+    margin-top: 0;
+  }
+</style>

@@ -1,0 +1,191 @@
+---
+import { type CollectionEntry, getCollection } from "astro:content";
+import InputQuestion from "./InputQuestion.astro";
+import RadioQuestion from "./RadioQuestion.astro";
+import CheckboxQuestion from "./CheckboxQuestion.astro";
+
+type Props = CollectionEntry<"tests">["data"]["questions"];
+
+export async function getStaticPaths() {
+  const posts = await getCollection("tests");
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: post,
+  }));
+}
+
+const { slug } = Astro.params;
+
+const questions = Astro.props;
+---
+
+<h3>Questions</h3>
+<hr />
+
+<form id="testForm">
+  {
+    Object.values(questions).map((q, idx) =>
+      q.taskType === "input" ? (
+        <InputQuestion
+          id={q.id}
+          testId={slug}
+          text={q.text}
+          correct={q.correctAnswer}
+          questionNumber={idx + 1}
+        />
+      ) : q.taskType === "select" ? (
+        <RadioQuestion
+          id={q.id}
+          testId={slug}
+          text={q.text}
+          options={q.answers}
+          correct={q.correctAnswer}
+          questionNumber={idx + 1}
+        />
+      ) : (
+        <CheckboxQuestion
+          id={q.id}
+          testId={slug}
+          text={q.text}
+          options={q.answers}
+          correct={q.correctAnswer}
+          questionNumber={idx + 1}
+        />
+      )
+    )
+  }
+  <button id="submitBtn" type="submit" class="submit-btn">Submit answers</button
+  >
+</form>
+
+<script define:vars={{ slug }}>
+  const statusStorageKey = `test-done-${slug}`;
+  const resultsStorageKey = `test-results-${slug}`;
+
+  function lockFields() {
+    document
+      .querySelectorAll("#testForm input")
+      .forEach((i) => (i.disabled = true));
+  }
+  function saveDone() {
+    localStorage.setItem(statusStorageKey, "true");
+  }
+  function saveResults(results) {
+    const old = localStorage.getItem(resultsStorageKey);
+    if (old !== null) return;
+
+    localStorage.setItem(resultsStorageKey, JSON.stringify(results));
+    location.reload();
+  }
+
+  function showToast(msg) {
+    window.dispatchEvent(
+      new CustomEvent("show-toast", { detail: { text: msg } })
+    );
+  }
+
+  function allAnswered() {
+    return [...document.querySelectorAll("[data-qid]")].every((el) => {
+      const type = el.classList.contains("input-q")
+        ? "input"
+        : el.classList.contains("radio-q")
+          ? "radio"
+          : "checkbox";
+      if (type === "input")
+        return el.querySelector("input").value.trim() !== "";
+      if (type === "radio")
+        return !!el.querySelector('input[type="radio"]:checked');
+      return !!el.querySelector('input[type="checkbox"]:checked');
+    });
+  }
+
+  function submitTest(submitAnyway) {
+    if (!(submitAnyway === true) && !allAnswered()) {
+      showToast("Not all tasks are completed.");
+      return;
+    }
+
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+
+    let correct = 0;
+
+    document.querySelectorAll("[data-qid]").forEach((el) => {
+      const score = el.check();
+      correct += score;
+    });
+    const total = document.querySelectorAll("[data-qid]").length;
+    const score = Math.min(
+      Math.max(Math.floor((correct / total) * 4 + 1), 2),
+      5
+    );
+    console.log("Result:", { correct, total, score });
+
+    lockFields();
+    saveDone();
+    saveResults({
+      score,
+      total,
+      correct,
+      date: new Date(Date.now()).toISOString(),
+    });
+    showToast("Test submitted!");
+  }
+
+  document.addEventListener("answerChange", () => {
+    document.getElementById("submitBtn").disabled = !allAnswered();
+  });
+
+  document.getElementById("testForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    submitTest();
+  });
+
+  window.addEventListener("time-up", () => {
+    if (typeof submitTest === "function") {
+      submitTest(true);
+      lockFields();
+      document.getElementById("submitBtn").disabled = true;
+    }
+  });
+
+  (() => {
+    if (localStorage.getItem(statusStorageKey) === "true") {
+      submitTest();
+      lockFields();
+      document.getElementById("submitBtn").disabled = true;
+    }
+  })();
+</script>
+
+<style>
+  h3 {
+    margin-top: 10rem;
+  }
+  .submit-btn,
+  .results-btn {
+    display: block;
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    text-align: center;
+    text-decoration: none;
+  }
+  .submit-btn {
+    background: #16a34a;
+    color: #fff;
+  }
+  .submit-btn:disabled {
+    background: #9ca3af;
+    cursor: not-allowed;
+  }
+  .warn {
+    color: #dc2626;
+    font-size: 0.875rem;
+    margin-top: 0.5rem;
+  }
+</style>

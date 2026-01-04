@@ -1,0 +1,38 @@
+---
+---
+<div id="toast" class="toast"></div>
+
+<style>
+  .toast{
+    position:fixed;
+    bottom:1.5rem;
+    right:1.5rem;
+    background:#ef4444;
+    color:#fff;
+    padding:.75rem 1.25rem;
+    border-radius:6px;
+    box-shadow:0 4px 12px rgba(0,0,0,.15);
+    font-size:.875rem;
+    opacity:0;
+    transform:translateY(10px);
+    transition:opacity .3s, transform .3s;
+    pointer-events:none;
+    z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateY(0)}
+</style>
+
+<script>
+let toastTimer: number;
+
+window.addEventListener('show-toast', (e: any) => {
+  const toast = document.getElementById('toast')!;
+  const msg   = e.detail?.text || 'Something happened';
+  toast.textContent = msg;
+
+  clearTimeout(toastTimer);
+  toast.classList.add('show');
+
+  toastTimer = window.setTimeout(() => toast.classList.remove('show'), 3000);
+});
+</script>

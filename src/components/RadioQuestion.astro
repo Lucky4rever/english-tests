@@ -1,0 +1,83 @@
+---
+export interface Props { 
+  id: string;  
+  testId: string;
+  questionNumber: number; 
+  text: string; 
+  options: string[]; 
+  correct: string[]; 
+}
+
+const { id, testId, text, options, questionNumber, correct } = Astro.props;
+---
+
+<div class="radio-q" data-qid={id} data-correct={JSON.stringify(correct)} data-group={id}>
+  <p><strong>{questionNumber}.</strong> {text}</p>
+  {options.map(opt => (
+    <label>
+      <input type="radio" value={opt} />
+      {opt}
+    </label>
+  ))}
+</div>
+
+<style>
+  label{display:flex;align-items:center;gap:.5rem;padding:.35rem;border-radius:4px}
+  .ok-selected{background:#dcfce7}
+  .ok-unselected{background:#a7f3d0}
+  .wrong-selected{background:#fecaca}
+</style>
+
+<script define:vars={{ testId }}>
+const statusStorageKey = `test-done-${testId}`;
+const isDone = localStorage.getItem(statusStorageKey) === 'true';
+
+function checkAnswers(wrap) {
+  const id      = wrap.dataset.qid;
+  const correct = JSON.parse(wrap.dataset.correct);
+  const group   = wrap.dataset.group;
+  const radios  = wrap.querySelectorAll('input[type="radio"]');
+
+  // призначаємо однакове name через JS (Astro не чіпає)
+  radios.forEach(r => (r.name = group));
+
+  wrap.check = function(){
+    const sel = wrap.querySelector('input[type="radio"]:checked')?.value;
+    const ok  = correct.includes(sel);
+    radios.forEach(r=>{
+      const lab = r.parentElement;
+      lab.classList.remove('ok-selected','ok-unselected','wrong-selected');
+      const isCor = correct.includes(r.value);
+      if(r.checked && isCor)     lab.classList.add('ok-selected');
+      if(!r.checked && isCor)    lab.classList.add('ok-unselected');
+      if(r.checked && !isCor)    lab.classList.add('wrong-selected');
+    });
+    return ok;
+  };
+
+  radios.forEach(r => {
+    r.addEventListener('change',()=>{
+      localStorage.setItem(`q-${testId}-${id}`, r.value);
+      window.dispatchEvent(new CustomEvent('answerChange'));
+    });
+  });
+
+  (() => {
+    const v = localStorage.getItem(`q-${testId}-${id}`); 
+    if (v) {
+      const t=wrap.querySelector(`input[value="${v}"]`); 
+      t && (t.checked = true)
+    }
+  })();
+}
+
+document.querySelectorAll('.radio-q').forEach(checkAnswers);
+
+window.addEventListener("time-up", () => {
+  document.querySelectorAll('.radio-q').forEach(wrap => wrap.check());
+});
+
+if (isDone) {
+  document.querySelectorAll('.radio-q').forEach(wrap => wrap.check());
+}
+</script>

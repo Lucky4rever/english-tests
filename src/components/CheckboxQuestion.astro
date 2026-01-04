@@ -1,0 +1,87 @@
+---
+export interface Props { 
+  id: string; 
+  testId: string;
+  questionNumber: number; 
+  text: string; 
+  options: string[]; 
+  correct: string[]; 
+}
+
+const { id, testId, text, options, questionNumber, correct } = Astro.props;
+---
+
+<div class="check-q" data-qid={id} data-correct={JSON.stringify(correct)}>
+  <p><strong>{questionNumber}.</strong> {text}</p>
+  {options.map(opt => (
+    <label><input type="checkbox" value={opt} />{opt}</label>
+  ))}
+</div>
+
+<style>
+  label{display:flex;align-items:center;gap:.5rem;padding:.35rem;border-radius:4px}
+  .ok-selected{background:#dcfce7}
+  .ok-unselected{background:#a7f3d0}
+  .wrong-selected{background:#fecaca}
+</style>
+
+<script define:vars={{ testId }}>
+const statusStorageKey = `test-done-${testId}`;
+const isDone = localStorage.getItem(statusStorageKey) === 'true';
+
+function checkAnswer(wrap) {
+  const id      = wrap.dataset.qid;
+  const correct = JSON.parse(wrap.dataset.correct);
+  const boxes   = wrap.querySelectorAll('input[type="checkbox"]');
+
+  wrap.check = function(){
+    const chosen = Array.from(boxes).filter(c=>c.checked).map(c=>c.value);
+
+    const tp = correct.filter(c=> chosen.includes(c)).length; // true positive
+    const fp = chosen.filter(c=> !correct.includes(c)).length; // false positive
+    const fn = correct.filter(c=> !chosen.includes(c)).length; // false negative
+
+    const score = Math.max(0, (tp - fp) / (correct.length + fn)); // 0..1
+    // console.log(id, score, { tp, fp, tn: correct.length, fn, correct })
+
+    // підсвічування
+    boxes.forEach(b=>{
+      const lab = b.parentElement;
+      lab.classList.remove('ok-selected','ok-unselected','wrong-selected');
+      const isCor = correct.includes(b.value);
+      if(b.checked && isCor)     lab.classList.add('ok-selected');
+      if(!b.checked && isCor)    lab.classList.add('ok-unselected');
+      if(b.checked && !isCor)    lab.classList.add('wrong-selected');
+    });
+
+    return score; // 0..1
+  };
+
+  boxes.forEach(b => {
+    b.addEventListener('change',()=>{
+      const chosen = Array.from(boxes).filter(c=>c.checked).map(c=>c.value);
+      localStorage.setItem(`q-${testId}-${id}`, JSON.stringify(chosen));
+      window.dispatchEvent(new CustomEvent('answerChange'));
+    });
+  });
+
+  // відновлення
+  (() => {
+    const raw=localStorage.getItem(`q-${testId}-${id}`); 
+    if(raw) {
+      const chosen=JSON.parse(raw); 
+      boxes.forEach(b=>b.checked=chosen.includes(b.value))
+    }
+  })();
+}
+
+document.querySelectorAll('.check-q').forEach(checkAnswer);
+
+window.addEventListener("start-test", () => {
+  document.querySelectorAll('.check-q').forEach(checkAnswer);
+});
+
+if (isDone) {
+  document.querySelectorAll('.input-q').forEach(wrap => wrap.check());
+}
+</script>

@@ -1,0 +1,77 @@
+---
+export interface Props {
+  testId: string;
+  title: string;
+  description?: string;
+  pubDate: Date; // ISO
+  questionsAmount: number;
+}
+const { testId, title, description, pubDate, questionsAmount } = Astro.props;
+---
+
+<div id="startModal" class="modal">
+  <div class="modal-box">
+    <h2>{title}</h2>
+    {description && <p class="description">{description}</p>}
+    <p><strong>Questions:</strong> {questionsAmount}</p>
+    <p><strong>Published:</strong> {pubDate.toLocaleDateString()}</p>
+    <button id="startBtn">Start test</button>
+  </div>
+</div>
+
+<style>
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+  .modal-box {
+    background: #fff;
+    padding: 2rem;
+    border-radius: 8px;
+    max-width: 24rem;
+    text-align: center;
+  }
+  .modal-box button {
+    margin-top: 1rem;
+    padding: 0.5rem 1.25rem;
+    background: #16a34a;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .modal-box p:not(.description) {
+    width: 100%;
+    text-align: start;
+  }
+</style>
+
+<script define:vars={{ testId }}>
+  const startKey = `test-start-${testId}`;
+  const timeKey = `test-startTime-${testId}`;
+
+  const testStarted = localStorage.getItem(startKey) === "true";
+
+  console.log(testStarted);
+
+  if (testStarted) {
+    document.getElementById("startModal").remove();
+    window.dispatchEvent(new CustomEvent("start-test"));
+  } else {
+    document.body.style.overflow = 'hidden';
+    document.getElementById("startBtn").addEventListener("click", () => {
+      localStorage.setItem(startKey, "true");
+      localStorage.setItem(timeKey, String(Date.now()));
+      window.dispatchEvent(new CustomEvent("start-test"));
+      
+      document.body.style.overflow = 'auto';
+      document.getElementById("startModal").remove();
+    });
+  }
+</script>
